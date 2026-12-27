@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bellfog</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Barlow+Condensed:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--os:#e4ddcb;--sang:#a3201a;--nuit:#0c0f11}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#6f7676;color:var(--os);font:500 19px/1.3 "Barlow Condensed","Arial Narrow",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#jeu{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+.plein{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:max(20px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
+.plein p{margin:0;max-width:35em}
+.plein h1{margin:0;font:400 clamp(38px,10.5vmin,84px)/.98 "Special Elite","Courier New",monospace}
+.gros{align-self:flex-start;min-width:200px;min-height:56px;padding:8px 28px;background:var(--sang);font-size:26px;margin-top:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="jeu" aria-label="Vue 3D du jeu"></canvas>
+
+<style>#titre,#mort,#carte{z-index:3}#titre{background:linear-gradient(to top,rgba(12,15,17,.93),rgba(12,15,17,.45) 50%,rgba(12,15,17,.1))}#credit{font-size:14px;opacity:.75}#studio{font-weight:700}.deux{display:flex;flex-wrap:wrap;gap:10px}#suite{background:var(--os);color:var(--nuit)}</style>
+<canvas id="mer0" aria-hidden="true"></canvas>
+<style>#mer0{position:fixed;inset:0;width:100%;height:100%;z-index:2;background:linear-gradient(#8f9a99,#a3acaa 46%,#5d6b6c 54%,#1c2627);transition:opacity 1.2s}#mer0.fin{opacity:0;pointer-events:none}#jauge{width:min(420px,100%);height:3px;background:rgba(228,221,203,.22)}#jauge i{display:block;height:100%;width:0;background:var(--os);transition:width .4s}#astuce{font:400 clamp(17px,4.2vmin,24px)/1.35 "Special Elite","Courier New",monospace;min-height:2.7em;transition:opacity .6s}#titre{background:linear-gradient(to top,rgba(10,13,15,.88),rgba(12,15,17,.32) 55%,rgba(12,15,17,.04))!important}#titre #aide{display:none}#titre.pret #aide{display:block}#titre.pret #jauge{display:none}@media (max-height:480px){#titre{gap:6px}#titre h1{font-size:34px}#titre p{font-size:16px;line-height:1.25}#titre #astuce{min-height:0;font-size:16px}#titre #credit{font-size:12px;max-width:none}#titre .gros{min-height:50px;font-size:22px;min-width:170px}}#logo img{display:block;width:min(560px,86vw);height:auto}#titre #accroche{font:400 clamp(17px,4.4vmin,26px)/1.2 "Special Elite","Courier New",monospace;letter-spacing:.06em}@media (max-height:480px){#logo img{width:auto;height:min(26vh,108px)}#titre #accroche{font-size:17px}}#modeDebug{align-self:flex-end;background:none;border:1px solid rgba(228,221,203,.45);min-height:44px;padding:4px 16px;font-size:16px}</style>
+<section id="titre" class="plein">
+  <p id="studio">Danni IA PRODUCTION GAMING</p>
+  <h1 id="logo"><img src="logo.webp" alt="Bellfog"></h1>
+  <p id="accroche">When it rings, hide.</p>
+  <p id="astuce">Tu ne te souviens que du naufrage. Et de la cloche.</p>
+  <div id="jauge"><i></i></div>
+  <p id="aide">Le jour, fouille. La nuit, cache-toi.</p>
+  <div class="deux"><button id="suite" class="gros" hidden>Continuer</button><button id="go" class="gros" disabled>Chargement…</button><button id="bMulti" class="gros" hidden disabled>Jouer à plusieurs</button><button id="modeDebug" disabled>Mode debug</button></div>
+  <p id="credit">Déconseillé aux moins de 16 ans. Plan IGN et BD ORTHO : IGN, Licence Ouverte 2.0. Relief : Terrain Tiles (Mapzen, AWS). Sons : ElevenLabs (elevenlabs.io).</p>
+</section>
+
+<style>
+#voile,#sang,#fievre{position:fixed;inset:0;pointer-events:none}#voile{background:radial-gradient(ellipse at center,transparent 50%,rgba(4,6,7,.6))}#sang{opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(110,8,4,.8))}#fievre{opacity:0;transition:opacity 1.5s;background:radial-gradient(ellipse at center,transparent 30%,rgba(96,104,30,.6))}
+#paupieres{position:fixed;inset:0;pointer-events:none;overflow:hidden;--o:0}#paupieres::before,#paupieres::after{content:"";position:absolute;left:-10%;right:-10%;height:64%;background:#000;box-shadow:0 0 26px 14px #000}#paupieres::before{top:-6%;transform:translateY(calc((var(--o) - 1)*125%));border-radius:0 0 50% 50%/0 0 16% 16%}#paupieres::after{bottom:-6%;transform:translateY(calc((1 - var(--o))*125%));border-radius:50% 50% 0 0/16% 16% 0 0}
+#film{position:fixed;inset:0;border:solid #000;border-width:9vh 0;pointer-events:none}#passer{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:12px;min-width:104px;min-height:48px;pointer-events:auto;background:rgba(12,15,17,.7)}
+#hud{position:fixed;inset:0;pointer-events:none;--b:max(14px,env(safe-area-inset-bottom));--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));text-shadow:0 1px 3px #000}
+#hud button{pointer-events:auto;background:rgba(12,15,17,.62);text-shadow:none}#hud button[aria-pressed=true]{background:var(--os);color:var(--nuit)}
+#point{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--os);opacity:.75;box-shadow:0 0 2px #000}
+#etat{position:absolute;top:var(--t);left:var(--l);width:min(168px,25vw);font-size:14px;line-height:1.15}#etat div:not([hidden]){display:grid;grid-template-columns:42px 1fr;align-items:center;gap:6px;margin-bottom:3px}
+.barre{display:block;height:8px;background:rgba(12,15,17,.75)}.barre i{display:block;height:100%;width:100%}#vie{background:var(--sang)}#faim{background:#b5823a}#soif{background:#4f8aa6}#souffle{background:#b9b08f}.barre.bas{outline:2px solid #e8c04a}#maux{color:#d9d55f;font-size:16px;font-weight:700;display:block}
+#armes{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);display:flex;gap:5px}#armes button{min-width:66px;min-height:44px;font-size:16px;padding:2px 8px}#sous{position:absolute;top:calc(var(--t) + 48px);left:0;right:0;text-align:center;font-size:17px}#munitions{font-weight:700;font-size:22px;margin-left:12px}#fps{font-size:13px;opacity:.65;margin-left:12px}
+#coin{position:absolute;top:var(--t);right:var(--r);display:flex;gap:6px}#coin button{min-width:58px;min-height:44px;font-size:16px;padding:2px 8px}
+#msg{position:absolute;top:27%;left:10%;right:10%;text-align:center;font:400 clamp(18px,4.6vmin,28px)/1.25 "Special Elite","Courier New",monospace;opacity:0;transition:opacity .3s}
+.manche{position:absolute;bottom:var(--b);width:132px;height:132px;border-radius:50%;background:rgba(12,15,17,.4);pointer-events:auto;touch-action:none}.manche i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--os);opacity:.72}#manche{left:var(--l)}#regard{right:var(--r)}
+#hud #tir{position:absolute;right:calc(var(--r) + 22px);bottom:calc(var(--b) + 142px);width:88px;height:88px;border-radius:50%;background:rgba(163,32,26,.85);font-size:19px}#hud #court{position:absolute;right:calc(var(--r) + 122px);bottom:calc(var(--b) + 128px);width:74px;height:74px;border-radius:50%;font-size:17px}#hud .on{filter:brightness(1.5)}
+#centre{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--b);display:flex;flex-direction:column;gap:7px;align-items:center;width:max-content;max-width:calc(100vw - 320px)}#centre button{min-width:150px;min-height:54px;font-size:20px;padding:4px 14px}#hud #agir{background:var(--os);color:var(--nuit)}#porteN{font-weight:700}#prog{width:170px}#acte{background:var(--os)}
+@media (hover:hover) and (pointer:fine){.manche,#hud #tir,#hud #court{display:none}#centre{bottom:36px}}
+@media (max-height:400px){.manche{width:120px;height:120px}#hud #tir{width:80px;height:80px;bottom:calc(var(--b) + 126px);right:calc(var(--r) + 20px)}#hud #court{bottom:calc(var(--b) + 112px);right:calc(var(--r) + 112px);width:68px;height:68px}}
+@media (orientation:portrait){#armes{top:calc(var(--t) + 82px)}#sous{top:calc(var(--t) + 130px)}#etat{width:38vw}#centre{bottom:calc(var(--b) + 236px);max-width:90vw}}
+#onde{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;background:radial-gradient(ellipse at 50% 30%,rgba(60,130,125,.12),rgba(2,20,24,.72))}#gouttes{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0}#air{background:#8fd0dc}#ess{background:#c99a3a}
+#journal p{margin:0 0 .6em;font-style:italic;line-height:1.4}
+#cache{position:fixed;inset:0;pointer-events:none;animation:souffle 3.4s ease-in-out infinite}@keyframes souffle{50%{transform:scale(1.025)}}
+#cache.lit{background:linear-gradient(#050403 0 26%,rgba(5,4,3,.55) 32%,transparent 42% 78%,rgba(5,4,3,.8) 100%)}
+#cache.placard{background:repeating-linear-gradient(#0b0705 0 17px,#22170f 17px 21px,transparent 21px 46px),linear-gradient(90deg,#070503 0 13%,transparent 14% 49%,#070503 49.3% 50.7%,transparent 51% 86%,#070503 87%)}
+body:has(#cache:not([hidden])) :is(#tir,#court){visibility:hidden}
+#cache.coffre{background:linear-gradient(#020202 0 34%,rgba(2,2,2,.3) 37%,transparent 40% 57%,rgba(2,2,2,.4) 60%,#020202 64%)}
+#cache.cave,#cache.grenier{background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(3,3,3,.92) 72%)}
+
+.ic,.av::before,.manche,.manche i{background-image:url(icones.webp);background-size:600% 400%;background-repeat:no-repeat;background-position:calc(var(--c)*20%) calc(var(--l_)*33.3333%)}#hud button.ic{background:url(icones.webp) calc(var(--c)*20%) calc(var(--l_)*33.3333%)/600% 400% no-repeat;border-radius:50%;width:56px;height:56px;min-width:0;min-height:0;padding:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}#hud #tir.ic{width:92px;height:92px;background:url(icones.webp) calc(var(--c)*20%) calc(var(--l_)*33.3333%)/600% 400% no-repeat}#hud #court.ic{width:76px;height:76px}#hud button.ic[aria-pressed=true]{box-shadow:0 0 0 3px var(--os),0 0 14px rgba(228,221,203,.5)}#hud button.ic:disabled{opacity:.32}#hud #court.on{box-shadow:0 0 0 3px var(--os)}#hud button.ic:active{transform:scale(.93)}
+#hud .manche{background-color:transparent;opacity:.8;--c:4;--l_:3}.manche i{background-color:transparent;--c:5;--l_:3;opacity:.95!important}
+#centre button.av{display:flex;align-items:center;justify-content:center;gap:10px}.av::before{content:"";width:40px;height:40px;flex:none;border-radius:50%}
+@media (max-width:760px),(max-height:400px){#hud button.ic{width:48px;height:48px}#hud #tir.ic{width:84px;height:84px}#hud #court.ic{width:70px;height:70px}}
+
+</style>
+<div id="cache" hidden></div><div id="onde"></div><canvas id="gouttes" width="640" height="300"></canvas><div id="voile"></div><div id="fievre"></div><div id="sang"></div><div id="paupieres"></div>
+<div id="film" hidden><button id="passer">Passer</button></div>
+<div id="hud" hidden>
+  <div id="point"></div>
+  <div id="etat"><div>Vie<span class="barre"><i id="vie"></i></span></div><div>Faim<span class="barre"><i id="faim"></i></span></div><div>Soif<span class="barre"><i id="soif"></i></span></div><div>Souffle<span class="barre"><i id="souffle"></i></span></div><div id="esB" hidden>Gazole<span class="barre"><i id="ess"></i></span></div><div id="arB" hidden>Air<span class="barre"><i id="air"></i></span></div><span id="maux"></span></div>
+  <div id="armes"><button id="a_poings">Poings</button><button id="a_couteau">Couteau</button><button id="a_fusil">Fusil</button><button id="a_crosse">Crosse</button></div>
+  <div id="sous"><span id="horloge"></span><span id="munitions"></span><span id="fps"></span></div>
+  <div id="coin"><button id="lampe">Lampe</button><button id="bSac">Sac</button><button id="bPlan">Plan</button><button id="bEq" hidden>Équipe</button></div>
+  <div id="msg" role="status"></div><div id="posD" hidden></div><button id="bDbg" hidden>Debug</button><button id="monte" hidden>Monter</button><button id="desc" hidden>Descendre</button>
+  <div id="manche" class="manche" aria-label="Marcher"><i></i></div><button id="court">Courir</button>
+  <div id="regard" class="manche" aria-label="Regarder"><i></i></div><button id="tir">Frapper</button>
+  <div id="centre"><span id="porteN"></span><span class="barre" id="prog" hidden><i id="acte"></i></span><button id="agir2" hidden></button><button id="agir" hidden></button></div>
+</div>
+
+<style>.panneau{position:fixed;inset:0;z-index:3;background:rgba(10,13,15,.96);display:flex;flex-direction:column;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));overflow:auto;touch-action:pan-y}.panneau header{display:flex;justify-content:space-between;align-items:center;gap:12px}.panneau h2{margin:0;font:400 30px/1 "Special Elite","Courier New",monospace}.panneau p{margin:0}.fermer{min-width:100px;min-height:46px;background:var(--sang)}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:2px 24px}.liste div{display:flex;justify-content:space-between;align-items:center;min-height:56px;border-bottom:1px solid #39403f;font-size:20px}.liste button{min-width:74px;min-height:46px;background:var(--os);color:var(--nuit);touch-action:pan-y;font-size:18px;padding:2px 10px}.liste span{flex:1}.liste div{gap:8px;flex-wrap:wrap}.liste div[hidden]{display:none}#rangeV h3{margin:6px 0 0}.liste span{min-width:110px}.liste .jeter{background:none;border:1px solid #6b706c;color:var(--os)}.liste button:disabled{opacity:.38}.liste small{display:block;font-size:15px;opacity:.75}#zone .main{color:#8f1d15;font:700 20px/1 "Special Elite","Courier New",monospace;background:none;text-shadow:0 0 3px #e8dcc0,0 0 3px #e8dcc0;transform:translate(-9px,-50%) rotate(-6deg)}#sous span:empty{margin:0}.panneau h3{margin:10px 0 0;font:400 24px/1 "Special Elite","Courier New",monospace}</style>
+<style>#multiP input{font:inherit;font-size:20px;min-height:50px;width:min(100%,280px);padding:4px 12px;background:#e8e2d2;color:#0c0f11;border:0;border-radius:0}#multiP label{display:grid;gap:4px;font-weight:700}#mCode{text-transform:uppercase;letter-spacing:.25em}#multiP button:not(.fermer),#equipe button:not(.fermer){min-height:50px;font:inherit;font-weight:700;font-size:18px;padding:4px 16px;background:var(--os);color:var(--nuit);border:0;touch-action:manipulation}#multiP h3,#equipe h3{margin:12px 0 0}#eCode{font:400 40px/1 "Special Elite","Courier New",monospace;letter-spacing:.18em;user-select:text}#ePhr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#mStat,#eInfo{min-height:1.4em;user-select:text}#equipe small{margin-left:10px;opacity:.75;color:var(--os)}</style>
+<div id="multiP" class="panneau" hidden style="z-index:5"><header><h2>Jouer à plusieurs</h2><button class="fermer" id="mFermer">Fermer</button></header><p>Jusqu’à 4 joueurs. Celui qui crée la partie doit rester en jeu.</p><label>Ton nom<input id="mNom" maxlength="14" autocomplete="off"></label><h3>Tu invites</h3><div class="deux"><button id="mCreer">Créer une partie</button><button id="mSuite" hidden>Reprendre ta partie</button></div><h3>On t’invite</h3><label>Code<input id="mCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="deux"><button id="mRej">Rejoindre</button></div><p id="mStat" role="status"></p></div>
+<div id="equipe" class="panneau" hidden><header><h2>Équipe</h2><button class="fermer">Fermer</button></header><p>Donne ce code à tes copains :</p><div id="eCode"></div><div class="deux"><button id="eLien">Envoyer le lien</button></div><p id="eInfo" role="status"></p><div id="eListe" class="liste"></div><h3>Leur dire</h3><div id="ePhr"></div></div>
+<div id="sac" class="panneau" hidden><header><h2>Ton sac <span id="places"></span></h2><button class="fermer">Fermer</button></header><p id="etatSac"></p><div id="liste" class="liste"></div><div id="rangeV" hidden><h3 id="nomV"></h3><div id="listeV" class="liste"></div></div><h3>Fabriquer</h3><div class="liste"><div id="poche" hidden></div></div><p id="faitQuoi" role="status"></p><p id="etatLames"></p><div id="atelier" class="liste"></div><h3 id="titreJ" hidden>Journal trouvé</h3><div id="journal"></div></div>
+
+<style>#posD{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:calc(var(--t) + 72px);font-size:15px;line-height:1.25;background:rgba(12,15,17,.6);padding:3px 8px;max-width:52vw}#hud #bDbg{position:absolute;left:var(--l);top:calc(var(--t) + 104px);min-height:44px;min-width:88px;background:var(--os);color:var(--nuit);font-size:17px}#hud #monte,#hud #desc{position:absolute;left:calc(var(--l) + 142px);width:104px;min-height:48px;font-size:17px}#hud #monte{bottom:calc(var(--b) + 66px)}#hud #desc{bottom:calc(var(--b) + 8px)}
+#debug .bascules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}#debug button:not(.fermer),#debug select{min-height:50px;font:inherit;font-weight:700;font-size:18px;padding:4px 12px;background:#2a3233;color:var(--os);border:0;touch-action:pan-y;text-align:left;min-width:0;width:100%}#debug button[aria-pressed=true]{background:var(--os);color:var(--nuit)}#debug h3{margin:10px 0 0;font-size:19px}
+@media (orientation:portrait){#hud #monte{left:auto;right:var(--r);bottom:calc(var(--b) + 300px)}#hud #desc{left:auto;right:var(--r);bottom:calc(var(--b) + 244px)}#posD{top:calc(var(--t) + 156px);max-width:90vw}#hud #bDbg{top:calc(var(--t) + 112px)}}</style>
+<div id="debug" class="panneau" hidden><header><h2>Mode debug</h2><button class="fermer">Fermer</button></header><p>Ta vraie partie n’est pas touchée, rien n’est enregistré ici.</p>
+<div class="bascules" id="basc"></div>
+<h3>Aller à</h3><div class="bascules"><select id="tpL" aria-label="Lieu"></select><button id="tpGo">Y aller</button><button id="tpG">Grotte suivante</button><button id="tpB">Bâtiment suivant</button><button id="tpR">Refuge suivant</button><button id="tpC">Choisir sur la carte</button></div>
+<h3>Monstres et objets</h3><div class="bascules"><select id="moL" aria-label="Monstre"></select><button id="moGo">Le faire apparaître</button><button id="moS">Voir son screamer</button><button id="tout">Tout me donner</button></div>
+<h3>Partie</h3><div class="bascules"><button id="copP">Copier ma position</button><button id="quitD">Quitter le mode debug</button></div></div>
+
+<style>#mort{background:rgba(10,6,6,.86);justify-content:center}</style>
+<section id="mort" class="plein" hidden><h1>La brume t’a pris</h1><p id="bilan"></p><p id="chiffres"></p><button id="encore" class="gros">Recommencer</button></section>
+
+<style>
+#carte{position:fixed;inset:0;background:var(--nuit);display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:8px}
+#carte header{display:flex;justify-content:space-between;align-items:center}#carte p{margin:0;font-weight:700}
+#def{flex:1;min-height:0;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}#zone{position:relative;aspect-ratio:3677/2047;min-height:max(100%,900px);min-width:100%;touch-action:pan-x pan-y}#zone img{position:absolute;top:0;left:0;width:100%;height:100%;filter:sepia(.55) saturate(.45) brightness(.62) contrast(1.15)}
+#zone span{position:absolute;transform:translate(-50%,-50%);background:var(--nuit);padding:2px 8px;font-size:16px}#moi{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--sang);border:3px solid #fff}
+</style>
+<div id="carte" hidden><header><p>Rien n’indique où tu es. Cherche tes repères.</p><button class="fermer">Fermer</button></header><div id="def"><div id="zone"><img src="ile_plan.jpg" loading="lazy" alt="Plan de l’île"></div></div></div>
+
+<script src="mer.js"></script>
+<script>self.BELLFOG_WEB=1</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>
