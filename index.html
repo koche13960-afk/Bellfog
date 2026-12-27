@@ -40,6 +40,7 @@ button:disabled{opacity:.4;cursor:default}
   <p id="accroche">When it rings, hide.</p>
   <p id="astuce">Tu ne te souviens que du naufrage. Et de la cloche.</p>
   <div id="jauge"><i></i></div>
+  <p id="sonT" hidden style="font-size:16px;opacity:.8">Touche l’écran pour entendre la cloche.</p>
   <p id="aide">Le jour, fouille. La nuit, cache-toi.</p>
   <div class="deux"><button id="suite" class="gros" hidden>Continuer</button><button id="go" class="gros" disabled>Chargement…</button><button id="bMulti" class="gros" hidden disabled>Jouer à plusieurs</button><button id="modeDebug" disabled>Mode debug</button></div>
   <p id="credit">Déconseillé aux moins de 16 ans. Plan IGN et BD ORTHO : IGN, Licence Ouverte 2.0. Relief : Terrain Tiles (Mapzen, AWS). Sons : ElevenLabs (elevenlabs.io).</p>
@@ -120,7 +121,7 @@ body:has(#cache:not([hidden])) :is(#tir,#court){visibility:hidden}
 <div id="carte" hidden><header><p>Rien n’indique où tu es. Cherche tes repères.</p><button class="fermer">Fermer</button></header><div id="def"><div id="zone"><img src="ile_plan.jpg" loading="lazy" alt="Plan de l’île"></div></div></div>
 
 <script src="mer.js"></script>
-<script>self.BELLFOG_WEB=1</script>
+<script>self.BELLFOG_WEB=1;navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module" src="jeu.js"></script>
 </body>
