@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Barlow+Condensed:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Barlow+Condensed:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--os:#e4ddcb;--sang:#a3201a;--nuit:#0c0f11}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -123,8 +123,9 @@ body:has(#cache:not([hidden])) :is(#tir,#court){visibility:hidden}
 <div id="carte" hidden><header><p>Rien n’indique où tu es. Cherche tes repères.</p><button class="fermer">Fermer</button></header><div id="def"><div id="zone"><img src="ile_plan.jpg" loading="lazy" alt="Plan de l’île"></div></div></div>
 
 <script src="mer.js"></script>
+<script>addEventListener("error",e=>{if(e.target&&e.target.tagName==="SCRIPT"&&!self.partie){const b=document.getElementById("go");if(b){b.textContent="Réseau coupé : recharger";b.disabled=false;b.onclick=()=>location.reload()}}},true)</script>
 <script>self.BELLFOG_WEB=1;navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/"}}</script>
 <script type="module" src="jeu.js"></script>
 </body>
 </html>
