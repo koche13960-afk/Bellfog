@@ -192,7 +192,7 @@ function bande(x, z) {
   for (const o of ouvrages) { const b = o.b; if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) continue;
     for (let i = 0; i < o.p.length - 1; i++) { const p = o.p[i], q = o.p[i + 1], dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz), u = ((x - p[0]) * dx + (z - p[2]) * dz) / L; if (u < -.02 || u > L + .02) continue; const l = ((z - p[2]) * dx - (x - p[0]) * dz) / L; if (Math.abs(l) > o.l) continue; return { o, l, h: mix(p[1], q[1], u / L), nx: -dz / L, nz: dx / L, d: Math.min(i, o.p.length - 2 - i) * L }; } }
 }
-const choisir = (b, r, y) => { if (r.o.t === 'tunnel' && y < r.h + 2.4) return r.h; const a = Math.max(b, r.h), c = Math.min(b, r.h); return a <= y + 1.2 ? a : c; };
+const choisir = (b, r, y) => { if (r.o.t === 'tunnel' && y < r.h + 2.4) return r.h; if (r.o.mp && y > r.h - r.o.mp && y < r.h + 1.5) return r.h; const a = Math.max(b, r.h), c = Math.min(b, r.h); return a <= y + 1.2 ? a : c; };
 const appui = (x, z, y) => { const b = haut(x, z), r = bande(x, z); return r ? choisir(b, r, y) : max(b, marche(x, z)); }, sur = (x, z, y) => { const r = bande(x, z); return r && Math.abs(choisir(haut(x, z), r, y) - r.h) < .4 ? r : null; };
 const revetement = (x, z) => revA(Math.round(x - X0), Math.round(z - Z0));
 const t1 = V(), t2 = V(), ambiance = scene.children.find(o => o.isHemisphereLight);
